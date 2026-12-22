@@ -26,8 +26,6 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
-          # Windows: installs the MSYS2 mingw hunspell package (no-op on other platforms)
-          mingw: hunspell
 
       - name: Install libhunspell (Linux)
         if: runner.os == 'Linux'
@@ -38,6 +36,12 @@ jobs:
       - name: Install libhunspell (macOS)
         if: runner.os == 'macOS'
         run: brew install hunspell
+
+      # Ruby 3.2+ on Windows uses the UCRT toolchain
+      - name: Install libhunspell (Windows)
+        if: runner.os == 'Windows'
+        run: ridk exec pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-hunspell
+        shell: cmd
 
       - name: Install test dependencies
         run: gem install --no-document rake test-unit
