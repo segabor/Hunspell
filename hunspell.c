@@ -48,6 +48,22 @@
 
 
 /*
+ * Frees the dictionary when Ruby garbage-collects its Hunspell object
+ */
+static void cHunspellFree(void *data)
+{
+	Hunhandle **ptr = data;
+
+	// the handle is null if the constructor failed
+	if (*ptr) {
+		Hunspell_destroy(*ptr);
+	}
+	free(ptr);
+}
+
+
+
+/*
  * Object allocator
  */
 static VALUE cHunspellAllocate (VALUE klass)
@@ -56,7 +72,7 @@ static VALUE cHunspellAllocate (VALUE klass)
 	Hunhandle **ptr = malloc(sizeof(Hunhandle *));
 	*ptr = (Hunhandle *)0;
 
-	return Data_Wrap_Struct(klass, 0, 0, ptr);
+	return Data_Wrap_Struct(klass, 0, cHunspellFree, ptr);
 }
 
 
@@ -145,6 +161,7 @@ static VALUE mHunspellSuggest(VALUE self, VALUE str) {
 			VALUE rb_str = ENCODED_STR_NEW2(lst[i], enc);
 			rb_ary_push(ret, rb_str);
 		}
+		Hunspell_free_list(*ptr, &lst, n);
 	} else {
 		// create empty array
 		ret = rb_ary_new();
@@ -188,6 +205,7 @@ static VALUE mHunspellAnalyze(VALUE self, VALUE str) {
 			VALUE rb_str = ENCODED_STR_NEW2(lst[i], enc);
 			rb_ary_push(ret, rb_str);
 		}
+		Hunspell_free_list(*ptr, &lst, n);
 	} else {
 		// create empty array
 		ret = rb_ary_new();
