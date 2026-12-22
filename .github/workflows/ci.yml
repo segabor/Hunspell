@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / ruby ${{ matrix.ruby }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        ruby: ['3.2', '3.3', '3.4']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+
+      - name: Install libhunspell (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhunspell-dev
+
+      - name: Install libhunspell (macOS)
+        if: runner.os == 'macOS'
+        run: brew install hunspell
+
+      # Ruby 3.2+ on Windows uses the UCRT toolchain
+      - name: Install libhunspell (Windows)
+        if: runner.os == 'Windows'
+        run: ridk exec pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-hunspell
+        shell: cmd
+
+      - name: Install test dependencies
+        run: gem install --no-document rake test-unit
+
+      - name: Build extension (Linux, Windows)
+        if: runner.os != 'macOS'
+        run: |
+          ruby extconf.rb
+          make
+
+      # Homebrew lives in /opt/homebrew on Apple Silicon, which extconf.rb does not search by default
+      - name: Build extension (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ruby extconf.rb --with-opt-dir="$(brew --prefix hunspell)"
+          make
+
+      - name: Run tests
+        run: rake test
