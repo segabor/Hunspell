@@ -58,8 +58,20 @@ static void cHunspellFree(void *data)
 	if (*ptr) {
 		Hunspell_destroy(*ptr);
 	}
-	free(ptr);
+	xfree(ptr);
 }
+
+/*
+ * Tells Ruby what a Hunspell object wraps, so that it can check the type
+ * when the pointer is read back
+ */
+static const rb_data_type_t hunspell_type = {
+	.wrap_struct_name = "Hunspell",
+	.function = {
+		.dfree = cHunspellFree,
+	},
+	.flags = RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 
 
@@ -69,10 +81,11 @@ static void cHunspellFree(void *data)
 static VALUE cHunspellAllocate (VALUE klass)
 {
 	// bind the pointer to hunspell hander to Hunspell object
-	Hunhandle **ptr = malloc(sizeof(Hunhandle *));
+	Hunhandle **ptr;
+	VALUE obj = TypedData_Make_Struct(klass, Hunhandle *, &hunspell_type, ptr);
 	*ptr = (Hunhandle *)0;
 
-	return Data_Wrap_Struct(klass, 0, cHunspellFree, ptr);
+	return obj;
 }
 
 
@@ -90,7 +103,7 @@ static VALUE mHunspellInitialize(VALUE self, VALUE affPath, VALUE dictPath) {
 	Hunhandle *handler = Hunspell_create(StringValueCStr(affPath), StringValueCStr(dictPath));
 
 	Hunhandle **ptr;
-	Data_Get_Struct(self, Hunhandle *, ptr);
+	TypedData_Get_Struct(self, Hunhandle *, &hunspell_type, ptr);
 
 	if (!handler) {
 		// crash!
@@ -121,7 +134,7 @@ static VALUE mHunspellSpell(VALUE self, VALUE str) {
 	int result;
 
 	Hunhandle **ptr;
-	Data_Get_Struct(self, Hunhandle *, ptr);
+	TypedData_Get_Struct(self, Hunhandle *, &hunspell_type, ptr);
 
 	result = Hunspell_spell(*ptr, (const char *)StringValueCStr(str));
 #ifdef DEBUG
@@ -148,7 +161,7 @@ static VALUE mHunspellSuggest(VALUE self, VALUE str) {
 	VALUE ret;
 
 	Hunhandle **ptr;
-	Data_Get_Struct(self, Hunhandle *, ptr);
+	TypedData_Get_Struct(self, Hunhandle *, &hunspell_type, ptr);
 
 	n = Hunspell_suggest(*ptr, &lst, (const char *)StringValueCStr(str));
 	if (n > 0) {
@@ -192,7 +205,7 @@ static VALUE mHunspellAnalyze(VALUE self, VALUE str) {
 	VALUE ret;
 
 	Hunhandle **ptr;
-	Data_Get_Struct(self, Hunhandle *, ptr);
+	TypedData_Get_Struct(self, Hunhandle *, &hunspell_type, ptr);
 
 	n = Hunspell_analyze(*ptr, &lst, (const char *)StringValueCStr(str));
 	if (n > 0) {
@@ -230,7 +243,7 @@ static VALUE mHunspellAnalyze(VALUE self, VALUE str) {
  */
 static VALUE mHunspellEncoding(VALUE self) {
 	Hunhandle **ptr;
-	Data_Get_Struct(self, Hunhandle *, ptr);
+	TypedData_Get_Struct(self, Hunhandle *, &hunspell_type, ptr);
 
 	char *enc = Hunspell_get_dic_encoding(*ptr);
 #ifdef DEBUG
