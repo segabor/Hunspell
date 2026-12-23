@@ -27,19 +27,20 @@ class HunspellTest < Test::Unit::TestCase
   end
 
   def test_frees_unused_dictionaries
+    omit_unless(RUBY_PLATFORM.include?('linux'), 'Linux only')
     assert_memory_stays_flat(20) { Hunspell.new("test/dict/hu_HU.aff", "test/dict/hu_HU.dic") }
   end
 
   def test_frees_analyses
+    omit_unless(RUBY_PLATFORM.include?('linux'), 'Linux only')
     assert_memory_stays_flat(200_000) { @sp.analyze('paprika') }
   end
 
   private
 
+  # Reads memory use from /proc, so only callable on Linux.
   # Warms up first, so that memory the process keeps for reuse isn't counted
   def assert_memory_stays_flat(times, &block)
-    omit('needs /proc') unless File.exist?('/proc/self/status')
-
     run_and_collect(times, &block)
     before = resident_megabytes
     run_and_collect(times, &block)
