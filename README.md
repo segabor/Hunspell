@@ -32,7 +32,23 @@ following command
 ruby extconf.rb && make
 ```
 
-FreeBSD gotcha: hunspell spell checker package does not deploy its header
+### Mac Homebrew
+The default Homebrew locations (`/usr/local` and `/opt/homebrew`) are searched
+automatically. If hunspell is installed elsewhere, point the build at it:
+
+With gem package manager:
+```sh
+gem install hunspell -- --with-hunspell-1.7-dir=$(brew --prefix hunspell)
+```
+
+With bundler:
+```sh
+bundle config build.hunspell --with-hunspell-1.7-dir=$(brew --prefix hunspell)
+bundle install
+```
+
+### FreeBSD
+hunspell spell checker package does not deploy its header
 files. Run gem or ruby command with an extra option:
 ```sh
 gem install hunspell -- --with-include-dir=<incdir>
