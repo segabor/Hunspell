@@ -100,15 +100,20 @@ static VALUE cHunspellAllocate (VALUE klass)
  *
  */
 static VALUE mHunspellInitialize(VALUE self, VALUE affPath, VALUE dictPath) {
-	Hunhandle *handler = Hunspell_create(StringValueCStr(affPath), StringValueCStr(dictPath));
-
+	// check self before allocating anything
 	Hunhandle **ptr;
 	TypedData_Get_Struct(self, Hunhandle *, &hunspell_type, ptr);
+
+	Hunhandle *handler = Hunspell_create(StringValueCStr(affPath), StringValueCStr(dictPath));
 
 	if (!handler) {
 		// crash!
 		rb_raise(rb_eRuntimeError, "Failed to initialize Hunspell.");
 	} else {
+		// initialize may be called again: free the dictionary loaded before
+		if (*ptr) {
+			Hunspell_destroy(*ptr);
+		}
 		*ptr = handler;
 	}
 
