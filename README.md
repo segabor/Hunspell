@@ -1,4 +1,4 @@
-# Hunspell [![Gem Version](https://badge.fury.io/rb/hunspell.svg)](https://badge.fury.io/rb/hunspell) [![CI](https://github.com/segabor/Hunspell/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/segabor/Hunspell/actions/workflows/ci.yml)
+# Hunspell [![Gem Version](https://img.shields.io/gem/v/hunspell.svg)](https://rubygems.org/gems/hunspell) [![CI](https://github.com/segabor/Hunspell/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/segabor/Hunspell/actions/workflows/ci.yml)
 
 Ruby interface to hunspell spell checker
 Copyright 2007, Gabor SEBESTYEN
